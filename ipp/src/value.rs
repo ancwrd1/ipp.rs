@@ -575,8 +575,8 @@ impl TryFrom<IppDateTime> for chrono::DateTime<chrono::FixedOffset> {
 }
 
 #[cfg(feature = "jiff")]
-impl From<&jiff::Zoned> for IppDateTime {
-    fn from(value: &jiff::Zoned) -> Self {
+impl From<&jiff::ZonedDateTime> for IppDateTime {
+    fn from(value: &jiff::ZonedDateTime) -> Self {
         let offset = value.offset().seconds();
 
         Self {
@@ -595,14 +595,14 @@ impl From<&jiff::Zoned> for IppDateTime {
 }
 
 #[cfg(feature = "jiff")]
-impl From<jiff::Zoned> for IppDateTime {
-    fn from(value: jiff::Zoned) -> Self {
+impl From<jiff::ZonedDateTime> for IppDateTime {
+    fn from(value: jiff::ZonedDateTime) -> Self {
         Self::from(&value)
     }
 }
 
 #[cfg(feature = "jiff")]
-impl TryFrom<IppDateTime> for jiff::Zoned {
+impl TryFrom<IppDateTime> for jiff::ZonedDateTime {
     type Error = crate::error::IppError;
 
     fn try_from(value: IppDateTime) -> Result<Self, Self::Error> {
@@ -631,7 +631,7 @@ impl TryFrom<IppDateTime> for jiff::Zoned {
         )
         .map_err(err)?;
 
-        Ok(datetime.to_zoned(TimeZone::fixed(offset)).map_err(err)?)
+        Ok(datetime.to_zoned_datetime(TimeZone::fixed(offset)).map_err(err)?)
     }
 }
 
@@ -1031,7 +1031,7 @@ impl IppValue {
     /// ```
     /// use ipp::attribute::*;
     /// use ipp::value::*;
-    /// let job_id = IppValue::new_integer(1).named(IppAttribute::JOB_ID);
+    /// let job_id = IppValue::new_integer(1).named(IppAttributeName::JOB_ID);
     /// ```
     pub fn named(self, name: impl Into<IppName>) -> IppAttribute {
         IppAttribute::new(name.into(), self)
@@ -1217,7 +1217,7 @@ mod tests {
     #[cfg(feature = "jiff")]
     #[test]
     fn jiff_datetime_roundtrip() {
-        use jiff::Zoned;
+        use jiff::ZonedDateTime;
 
         let original = IppDateTime {
             year: 2020,
@@ -1232,7 +1232,7 @@ mod tests {
             utc_mins: 30,
         };
 
-        let dt: Zoned = original.clone().try_into().unwrap();
+        let dt: ZonedDateTime = original.clone().try_into().unwrap();
         assert_eq!(dt.to_string(), "2020-02-13T12:34:22.9+05:30[+05:30]");
 
         let back: IppDateTime = dt.into();
@@ -1242,7 +1242,7 @@ mod tests {
     #[cfg(feature = "jiff")]
     #[test]
     fn jiff_datetime_negative_offset() {
-        use jiff::Zoned;
+        use jiff::ZonedDateTime;
 
         let original = IppDateTime {
             year: 1999,
@@ -1257,7 +1257,7 @@ mod tests {
             utc_mins: 0,
         };
 
-        let dt: Zoned = original.clone().try_into().unwrap();
+        let dt: ZonedDateTime = original.clone().try_into().unwrap();
         assert_eq!(dt.to_string(), "1999-12-31T23:59:59.8-08:00[-08:00]");
 
         let back: IppDateTime = (&dt).into();
@@ -1279,7 +1279,7 @@ mod tests {
             utc_hours: 5,
             utc_mins: 30,
         };
-        assert!(jiff::Zoned::try_from(invalid).is_err());
+        assert!(jiff::ZonedDateTime::try_from(invalid).is_err());
     }
 
     fn value_check(value: IppValue) {

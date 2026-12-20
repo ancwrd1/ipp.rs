@@ -1,5 +1,8 @@
 # Changelog
 
+## 9.0.0
+- Updated `jiff` dependency to 1.x: the conversions and `IppAttrWithName` now target `jiff::ZonedDateTime` instead of `jiff::Zoned`
+
 ## 8.0.0
 - Added the missing delimiter tags to `DelimiterTag`, so responses carrying subscription, event notification, resource, document or system groups can be parsed
 - Added the remaining RFC 8011 and IPP 2.x operations: `Set-Printer-Attributes`, `Set-Job-Attributes`, `Get-Printer-Supported-Values`, `Cancel-Jobs`, `Cancel-My-Jobs`, `Resubmit-Job`, `Close-Job` and `Identify-Printer`, each with an `IppOperation` implementation and a builder
