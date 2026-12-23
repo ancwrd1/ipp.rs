@@ -20,7 +20,6 @@ The following build-time features are supported:
 * `client` - enables a blocking IPP client based on `ureq` crate.
 * `client-rustls` - enables a blocking IPP client with TLS, using `rustls` backend. Implies `client` feature.
 * `client-tls` - enables a blocking IPP client with TLS, using `native-tls` backend. Implies `client` feature.
-* `chrono` - enables a conversion between `IppDateTime` and `chrono::DateTime`.
 * `jiff` - enables a conversion between `IppDateTime` and `jiff::ZonedDateTime`.
 * `log` - enables some logs when parsing.
 
