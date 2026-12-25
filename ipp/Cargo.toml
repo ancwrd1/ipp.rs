@@ -17,7 +17,7 @@ all-features = true
 name = "ipp"
 
 [dependencies]
-enum-as-inner = "0.7"
+enum-as-inner = "1"
 enum-primitive-derive = "0.3"
 futures-executor = { version = "0.3", optional = true }
 log = { version = "0.4", optional = true }

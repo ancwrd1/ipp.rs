@@ -426,6 +426,14 @@ impl Deref for IppTextValue {
     }
 }
 
+impl FromStr for IppTextValue {
+    type Err = IppParseError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::new(s)
+    }
+}
+
 impl TryFrom<&str> for IppTextValue {
     type Error = IppParseError;
     fn try_from(s: &str) -> Result<Self, Self::Error> {
