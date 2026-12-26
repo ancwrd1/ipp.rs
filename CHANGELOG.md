@@ -2,6 +2,7 @@
 
 ## 9.0.0
 - Updated `jiff` dependency to 1.x: the conversions and `IppAttrWithName` now target `jiff::ZonedDateTime` instead of `jiff::Zoned`
+- Removed `chrono` feature and dependency due to its deprecation
 - Security: limited the nesting depth of collections to 32 when parsing; a crafted message could overflow the stack and abort the process
 
 ## 8.0.0
