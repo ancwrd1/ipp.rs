@@ -23,6 +23,10 @@ use crate::{
     value::{IppName, IppValue},
 };
 
+/// Maximum nesting depth of collections. Real-world attributes use only a few levels; the limit prevents
+/// a crafted message from overflowing the stack when the nested value is traversed or dropped.
+const MAX_COLLECTION_DEPTH: usize = 32;
+
 /// Parse error enum
 #[derive(Debug, thiserror::Error)]
 pub enum IppParseError {
@@ -139,6 +143,12 @@ impl ParserState {
                     return Err(IppParseError::InvalidCollection);
                 }
             }
+            // the first context entry holds the attribute values, the rest are open collections
+            if self.context.len() > MAX_COLLECTION_DEPTH {
+                #[cfg(feature = "log")]
+                error!("Collection nesting is too deep");
+                return Err(IppParseError::InvalidCollection);
+            }
             self.context.push(vec![]);
         } else if tag == ValueTag::EndCollection as u8 {
             // get collection from the stack and add it to the previous element
@@ -156,9 +166,10 @@ impl ParserState {
                 && let Some(val_list) = self.context.last_mut()
             {
                 let mut map: BTreeMap<IppName, IppValue> = BTreeMap::new();
-                for idx in (0..arr.len()).step_by(2) {
-                    if let (Some(IppValue::MemberAttrName(k)), Some(v)) = (arr.get(idx), arr.get(idx + 1)) {
-                        map.insert(k.clone(), v.clone());
+                let mut items = arr.into_iter();
+                while let (Some(name), Some(value)) = (items.next(), items.next()) {
+                    if let IppValue::MemberAttrName(name) = name {
+                        map.insert(name, value);
                     }
                 }
                 val_list.push(IppValue::Collection(map));
@@ -684,5 +695,56 @@ mod tests {
         ];
         let result = IppParser::new(IppReader::new(io::Cursor::new(data))).parse();
         assert!(matches!(result, Err(IppParseError::InvalidValueLength(_))));
+    }
+
+    // message with a single attribute containing the given number of nested collections
+    fn nested_collections(depth: usize) -> Vec<u8> {
+        let mut data = vec![1, 1, 0, 0, 0, 0, 0, 0, 4, 0x34, 0, 4, b't', b'e', b's', b't', 0, 0];
+        for _ in 1..depth {
+            data.extend([0x4a, 0, 0, 0, 1, b'x', 0x34, 0, 0, 0, 0]);
+        }
+        for _ in 0..depth {
+            data.extend([0x37, 0, 0, 0, 0]);
+        }
+        data.push(3);
+        data
+    }
+
+    #[test]
+    fn test_parse_nested_collections_within_limit() {
+        let data = nested_collections(MAX_COLLECTION_DEPTH);
+        let res = IppParser::new(IppReader::new(io::Cursor::new(data))).parse().unwrap();
+
+        let group = res
+            .attributes
+            .groups_of(DelimiterTag::PrinterAttributes)
+            .next()
+            .unwrap();
+        let mut value = group.get("test").unwrap().value();
+        let mut depth = 1;
+        while let Some(inner) = value.as_collection().unwrap().values().next() {
+            value = inner;
+            depth += 1;
+        }
+        assert_eq!(depth, MAX_COLLECTION_DEPTH);
+    }
+
+    #[test]
+    fn test_parse_failed_for_too_deep_collections() {
+        for depth in [MAX_COLLECTION_DEPTH + 1, 100_000] {
+            let data = nested_collections(depth);
+            let result = IppParser::new(IppReader::new(io::Cursor::new(data))).parse();
+            assert!(matches!(result, Err(IppParseError::InvalidCollection)));
+        }
+    }
+
+    #[cfg(feature = "async")]
+    #[tokio::test]
+    async fn test_async_parse_failed_for_too_deep_collections() {
+        let data = nested_collections(100_000);
+        let result = AsyncIppParser::new(AsyncIppReader::new(futures_util::io::Cursor::new(data)))
+            .parse()
+            .await;
+        assert!(matches!(result, Err(IppParseError::InvalidCollection)));
     }
 }

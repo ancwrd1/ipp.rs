@@ -2,6 +2,7 @@
 
 ## 9.0.0
 - Updated `jiff` dependency to 1.x: the conversions and `IppAttrWithName` now target `jiff::ZonedDateTime` instead of `jiff::Zoned`
+- Security: limited the nesting depth of collections to 32 when parsing; a crafted message could overflow the stack and abort the process
 
 ## 8.0.0
 - Added the missing delimiter tags to `DelimiterTag`, so responses carrying subscription, event notification, resource, document or system groups can be parsed
